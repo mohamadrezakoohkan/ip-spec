@@ -1,23 +1,29 @@
-# General
+# IP Spec
 
-**IP Country** shows your public IP’s country as a flag and two-letter code in the macOS menu bar. It checks at launch, on wake and every five minutes. Click the flag to see the last check or refresh manually.
+See your public IP country as a flag and two-letter code in the macOS menu bar.
 
-# Agents
+**Get notified when your public IP country changes.** An alert shows the previous and new countries so you can spot a possible network change. Allow notifications on first launch. The first successful check sets the baseline. Failed checks and repeated results stay silent.
 
-On macOS 13 or later with Swift 6 installed, run `bash install.sh` from the repo root. It builds, tests, signs and opens `~/Applications/IP Country.app`. Verify the flag appears and **Launch at Login** is enabled. If macOS requests approval, open **System Settings → General → Login Items**.
+[![Watch the 17-second IP Spec demo for macOS](Media/poster.jpg)](Media/IP-Spec.mp4?raw=true)
 
-# Endpoint
+[Watch the 17-second demo](Media/IP-Spec.mp4?raw=true)
 
-The app reads `loc` from [Cloudflare Trace](https://www.cloudflare.com/cdn-cgi/trace) over HTTPS. Cloudflare sees your public IP. The app keeps no IP history. A VPN can change the country shown.
+## Install
 
-# Demo
+On macOS 13 or later with Swift 6, run `bash install.sh` from the repository root. It builds, signs, tests and opens `~/Applications/IP Spec.app`. For an upgrade, quit and move the previous app out of Applications first.
 
-[Watch the 17-second trailer](https://github.com/mohamadrezakoohkan/ip-spec/raw/refs/heads/main/Media/IP-Country.mp4)
+**Launch at Login** is enabled on first install. If macOS requests approval, open **System Settings → General → Login Items**.
 
-[![IP Country](Media/poster.jpg)](https://github.com/mohamadrezakoohkan/ip-spec/raw/refs/heads/main/Media/IP-Country.mp4)
+## Using the menu
 
-# Screenshots
+Click the flag to see the country and last successful check. Choose **Refresh Now** (⌘R) to check again. Toggle **Notify on Country Change** to mute or resume alerts. If macOS has blocked alerts, choose **Allow Notifications in Settings…** and enable IP Spec.
 
 | Menu bar | Open menu |
 | --- | --- |
-| ![Spain in the menu bar](Media/bar.png) | ![Country, last check and controls](Media/menu.png) |
+| <img src="Media/bar.png" width="104" alt="Spain flag and ES in the menu bar"> | <img src="Media/menu.png" width="360" alt="Spain, last check, refresh and notification and login controls"> |
+
+IP Spec checks at launch, after wake, when macOS reports a network path change, and every five minutes. Other changes appear on the next successful check.
+
+## Privacy
+
+IP Spec reads the country code (`loc`) from [Cloudflare Trace](https://www.cloudflare.com/cdn-cgi/trace) over HTTPS. Cloudflare sees your public IP. IP Spec keeps the last successful country in memory while running and saves no IP history. macOS may keep alerts in Notification Center. IP geolocation is approximate.
