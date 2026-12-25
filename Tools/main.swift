@@ -89,6 +89,7 @@ func tryCapture(_ name: String) -> Bool {
         MainActor.assumeIsolated {
             if let content = ui.menu.items.first?.view?.window?.contentView {
                 capture(content, as: name)
+                verifyLayout()
                 capturedMenu = true
             }
             ui.menu.cancelTracking()
@@ -100,7 +101,24 @@ func tryCapture(_ name: String) -> Bool {
     return capturedMenu
 }
 
-let defaultSize = ui.menu.size
+// AppKit can retain the previous popup width. Check what actually fits once
+// the menu is on screen, independent of system menu padding and appearance.
+@MainActor
+func verifyLayout() {
+    let sections = ui.menu.items.compactMap { $0.view as? NSStackView }
+    precondition(sections.count == 2)
+    let rows = sections[1].arrangedSubviews.filter { !$0.isHidden }
+    precondition(rows.count == (ui.lookup.state == .on ? 6 : 5), "Unexpected network rows")
+    let labels = sections[0].arrangedSubviews.compactMap { $0 as? NSTextField }
+    guard let address = labels.first else { preconditionFailure("Missing public IP") }
+    precondition(address.frame.width >= address.intrinsicContentSize.width, "Clipped public IP")
+    for case let row as NSStackView in rows {
+        for case let field as NSTextField in row.arrangedSubviews {
+            precondition(field.frame.width >= field.intrinsicContentSize.width, "Clipped network detail")
+        }
+    }
+}
+
 captureMenu("default-dark")
 ui.showLookup(true)
 ui.showDetails(details)
@@ -126,10 +144,8 @@ let longDetails = IPDetails(Data(#"""
 """#.utf8), trace: portugal)!
 ui.checked(portugal, at: "9:42 AM", connection: longConnection, age: "None this session")
 ui.showDetails(longDetails)
-precondition(ui.menu.size.width > defaultSize.width)
 captureMenu("long")
 ui.showLookup(false)
 precondition(ui.lookup.state == .off)
 ui.checked(spain, at: "9:43 AM", connection: connection, age: "Just now")
-precondition(ui.menu.size == defaultSize)
 captureMenu("default")

@@ -160,26 +160,27 @@ final class CountryMenu {
     }
 
     func checking(_ detail: String) {
-        pending(detail, short: "…", message: "Checking…", icon: "clock", color: .secondaryLabelColor)
+        pending(detail, short: "…", icon: "clock", color: .secondaryLabelColor)
     }
 
     func unavailable(retry: Bool) {
-        pending(retry ? "Retry in 5 min" : "Retry in 15 sec", short: "?", message: "Check failed",
-                icon: "exclamationmark.triangle.fill", color: .systemOrange)
+        pending("Check failed", short: "?", icon: "exclamationmark.triangle.fill", color: .systemOrange,
+                retry: retry ? "Retry in 5 min" : "Retry in 15 sec")
     }
 
-    private func pending(_ detail: String, short: String, message: String, icon: String, color: NSColor) {
+    private func pending(_ message: String, short: String, icon: String, color: NSColor, retry: String? = nil) {
         showStatus(message, icon: icon, color: color)
+        let detail = [message, retry].compactMap { $0 }.joined(separator: " · ")
         if let code {
-            checkedAt.stringValue = lastTime + " · " + detail
+            checkedAt.stringValue = [lastTime, retry].compactMap { $0 }.joined(separator: " · ")
             if lookupPending { showDetails(nil) }
-            display(code + " " + short, detail: message + " · " + detail)
+            display(code + " " + short, detail: detail)
         } else {
             flagLabel.stringValue = "🌐"
             setName("IP Spec")
             ip.isHidden = true
-            provider.stringValue = detail
-            provider.isHidden = false
+            provider.stringValue = retry ?? ""
+            provider.isHidden = retry == nil
             display(short, detail: detail)
         }
         resizeSections()
