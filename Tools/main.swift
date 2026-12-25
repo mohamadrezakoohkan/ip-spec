@@ -15,13 +15,17 @@ func capture(_ view: NSView, as name: String) {
     let context = NSGraphicsContext(bitmapImageRep: bitmap)!
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = context
+    view.displayIgnoringOpacity(bounds, in: context)
     // The menu bar normally supplies the backdrop for its transparent buttons.
     if view is NSStatusBarButton {
+        context.cgContext.setBlendMode(.destinationOver)
         NSColor(white: 0.94, alpha: 1).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
     }
-    view.displayIgnoringOpacity(bounds, in: context)
     NSGraphicsContext.restoreGraphicsState()
+    if view is NSStatusBarButton {
+        precondition(bitmap.colorAt(x: 12, y: bitmap.pixelsHigh / 2)!.alphaComponent == 1)
+    }
     let data = bitmap.representation(using: .png, properties: [:])!
     try! data.write(to: output.appendingPathComponent(name + ".png"))
     print(name, bounds, data.count)
