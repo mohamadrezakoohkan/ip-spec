@@ -8,88 +8,114 @@ final class CountryMenu {
     let alerts = NSMenuItem()
     let login = NSMenuItem()
     let lookup = NSMenuItem()
-    private let header = NSView(frame: NSRect(x: 0, y: 0, width: 328, height: 78))
-    private let summary = NSMenuItem()
-    private let symbol = NSTextField(labelWithString: "")
-    private let name = NSTextField(labelWithString: "")
-    private let ip = NSTextField(labelWithString: "")
-    private let provider = NSTextField(labelWithString: "")
-    private let copyButton = NSButton()
+
     private let copyAction = NSMenuItem(title: "Copy Public IP", action: #selector(copyIP), keyEquivalent: "c")
-    private let dot = NSTextField(labelWithString: "●")
-    private let status = NSTextField(labelWithString: "")
-    private let checkedAt = NSTextField(labelWithString: "")
-    private let transport = NSTextField(labelWithString: "")
-    private let server = NSTextField(labelWithString: "")
-    private let local = NSTextField(labelWithString: "")
-    private let age = NSTextField(labelWithString: "")
-    private let indicators = NSTextField(labelWithString: "")
+    private let header = NSMenuItem()
+    private let summary = NSMenuItem()
+    private static let inset: CGFloat = 18
+    private static let minimumWidth: CGFloat = 354
+    private var sectionWidths: [NSLayoutConstraint] = []
+    private let summarySeparator = NSMenuItem.separator()
+    private let flagLabel = label(.systemFont(ofSize: 22))
+    private let name = label(.systemFont(ofSize: 15, weight: .semibold))
+    private let ip = label(.monospacedSystemFont(ofSize: 13, weight: .medium))
+    private let provider = label(color: .secondaryLabelColor)
+    private let statusIcon = NSImageView()
+    private let status = label(.systemFont(ofSize: 12, weight: .medium))
+    private let server = label()
+    private let transport = label()
+    private let local = label(.monospacedSystemFont(ofSize: 12, weight: .regular))
+    private let age = label()
+    private let checkedAt = label()
+    private let indicators = label()
+    private lazy var riskRow = row("VPN & risk", indicators)
     private var code: String?
     private var lastTime = ""
     private var lookupPending = false
 
     init(target: Delegate) {
-        let identity = NSMenuItem()
-        identity.view = header
-        menu.addItem(identity)
-        menu.addItem(.separator())
-        summary.view = makeSummary()
-        summary.isHidden = true
+        flagLabel.setAccessibilityElement(false)
+        statusIcon.setAccessibilityElement(false)
+        statusIcon.symbolConfiguration = .init(pointSize: 12, weight: .medium)
+        name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let identity = NSStackView(views: [flagLabel, name, statusIcon, status])
+        identity.distribution = .fill
+        identity.setCustomSpacing(4, after: statusIcon)
+        name.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        ip.lineBreakMode = .byTruncatingMiddle
+        ip.setAccessibilityLabel("Public IP")
+        provider.lineBreakMode = .byTruncatingMiddle
+        provider.isHidden = true
+
+        header.view = section([identity, ip, provider], spacing: 3)
+        menu.addItem(header)
+        menu.addItem(summarySeparator)
+        summary.view = section([
+            row("Cloudflare", server), row("Protocols", transport), row("Private IP", local),
+            row("Last IP change", age), row("Last checked", checkedAt), riskRow
+        ], spacing: 6)
         menu.addItem(summary)
+        summary.isHidden = true
+        summarySeparator.isHidden = true
+
         menu.addItem(.separator())
+        copyAction.target = self
+        copyAction.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: nil)
+        copyAction.isHidden = true
+        menu.addItem(copyAction)
         let refresh = menu.addItem(withTitle: "Refresh Now", action: #selector(Delegate.refresh), keyEquivalent: "r")
         refresh.target = target
         refresh.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: nil)
         menu.addItem(.separator())
         lookup.target = target
         lookup.action = #selector(Delegate.toggleDetails)
-        lookup.image = NSImage(systemSymbolName: "network", accessibilityDescription: nil)
         menu.addItem(lookup)
         alerts.target = target
         alerts.action = #selector(Delegate.toggleAlerts)
-        alerts.image = NSImage(systemSymbolName: "bell", accessibilityDescription: nil)
         menu.addItem(alerts)
         login.target = target
         login.action = #selector(Delegate.toggleLogin)
-        login.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
         menu.addItem(login)
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit IP Spec", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        makeHeader()
-        copyAction.target = self
-        copyAction.isHidden = true
-        copyAction.allowsKeyEquivalentWhenHidden = true
-        menu.addItem(copyAction)
         showLookup(false)
         item.menu = menu
     }
 
-    private func place(_ label: NSTextField, in view: NSView, x: CGFloat, y: CGFloat, width: CGFloat,
-                       font: NSFont = .systemFont(ofSize: 12), color: NSColor = .secondaryLabelColor) {
-        label.font = font
-        label.textColor = color
-        label.lineBreakMode = .byTruncatingTail
-        label.frame = NSRect(x: x, y: y, width: width, height: ceil(font.ascender - font.descender) + 2)
-        view.addSubview(label)
+    private static func label(_ font: NSFont = .systemFont(ofSize: 12), color: NSColor = .labelColor) -> NSTextField {
+        let field = NSTextField(labelWithString: "")
+        field.font = font
+        field.textColor = color
+        field.lineBreakMode = .byTruncatingTail
+        return field
     }
 
-    private func makeHeader() {
-        place(symbol, in: header, x: 14, y: 22, width: 46, font: .systemFont(ofSize: 34), color: .labelColor)
-        symbol.setAccessibilityElement(false)
-        place(name, in: header, x: 64, y: 46, width: 248, font: .systemFont(ofSize: 16, weight: .semibold),
-              color: .labelColor)
-        place(ip, in: header, x: 64, y: 26, width: 220, font: .monospacedSystemFont(ofSize: 13, weight: .regular),
-              color: .labelColor)
-        ip.lineBreakMode = .byTruncatingMiddle
-        place(provider, in: header, x: 64, y: 7, width: 248)
-        copyButton.frame = NSRect(x: 286, y: 22, width: 28, height: 26)
-        copyButton.isBordered = false
-        copyButton.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: "Copy public IP")
-        copyButton.toolTip = "Copy public IP (⌘C)"
-        copyButton.target = self
-        copyButton.action = #selector(copyIP)
-        copyButton.isHidden = true
-        header.addSubview(copyButton)
+    private func row(_ title: String, _ value: NSTextField) -> NSStackView {
+        let key = Self.label(color: .secondaryLabelColor)
+        key.stringValue = title
+        key.setContentCompressionResistancePriority(.required, for: .horizontal)
+        value.alignment = .right
+        value.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        value.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let stack = NSStackView(views: [key, value])
+        stack.distribution = .fill
+        return stack
+    }
+
+    private func section(_ views: [NSView], spacing: CGFloat) -> NSStackView {
+        let stack = NSStackView(views: views)
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = spacing
+        stack.edgeInsets = NSEdgeInsets(top: 8, left: Self.inset, bottom: 8, right: Self.inset)
+        let width = stack.widthAnchor.constraint(equalToConstant: Self.minimumWidth)
+        width.isActive = true
+        sectionWidths.append(width)
+        for view in views {
+            view.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -2 * Self.inset).isActive = true
+        }
+        stack.setFrameSize(stack.fittingSize)
+        return stack
     }
 
     @objc private func copyIP() {
@@ -97,37 +123,20 @@ final class CountryMenu {
         let board = NSPasteboard.general
         board.clearContents()
         board.setString(ip.stringValue, forType: .string)
-        menu.cancelTracking()
-    }
-
-    private func makeSummary() -> NSView {
-        let view = NSView(frame: NSRect(x: 0, y: 0, width: 328, height: 112))
-        place(dot, in: view, x: 17, y: 88, width: 14)
-        dot.setAccessibilityElement(false)
-        place(status, in: view, x: 33, y: 87, width: 166, font: .systemFont(ofSize: 13, weight: .medium),
-              color: .labelColor)
-        place(checkedAt, in: view, x: 199, y: 87, width: 113)
-        checkedAt.alignment = .right
-        place(transport, in: view, x: 16, y: 66, width: 190)
-        place(server, in: view, x: 206, y: 66, width: 106)
-        server.alignment = .right
-        place(local, in: view, x: 16, y: 46, width: 296)
-        place(age, in: view, x: 16, y: 26, width: 296)
-        place(indicators, in: view, x: 16, y: 6, width: 296)
-        return view
     }
 
     func showLookup(_ enabled: Bool) {
         lookup.title = enabled ? "IPQuery Details" : "IPQuery Details…"
         lookup.state = enabled ? .on : .off
-        if let code {
-            setName(countryName(code))
-            provider.stringValue = "Public IP · Cloudflare"
-            provider.toolTip = nil
-        }
+        if let code { setName(countryName(code)) }
+        provider.isHidden = true
+        provider.stringValue = ""
+        provider.toolTip = nil
         lookupPending = enabled
-        indicators.stringValue = enabled ? "Checking IPQuery…" : "VPN & risk · IPQuery off"
+        riskRow.isHidden = !enabled
+        indicators.stringValue = enabled ? "Checking…" : ""
         indicators.toolTip = nil
+        resizeSections()
     }
 
     func showDetails(_ details: IPDetails?) {
@@ -137,69 +146,93 @@ final class CountryMenu {
         if let text = details?.provider, !text.isEmpty {
             provider.stringValue = text
             provider.toolTip = text
+            provider.isHidden = false
         }
-        indicators.stringValue = details == nil ? "IPQuery unavailable or IP differs" : "VPN & risk unavailable"
-        if let text = details?.indicators, !text.isEmpty { indicators.stringValue = text }
-        indicators.toolTip = "IPQuery estimates for this address. VPN and proxy flags can be wrong."
+        let text = details?.indicators ?? ""
+        indicators.stringValue = text.isEmpty ? "Unavailable" : text
+        indicators.toolTip = details == nil ? "IPQuery unavailable or IP differs" :
+            "IPQuery estimates for this address. VPN and proxy flags can be wrong."
+        resizeSections()
     }
 
     func updateAge(_ text: String) {
-        age.stringValue = "Last IP change · " + text
+        age.stringValue = text
     }
 
     func checking(_ detail: String) {
-        pending(detail, short: "…", message: "Checking network…")
+        pending(detail, short: "…", icon: "clock", color: .secondaryLabelColor)
     }
 
     func unavailable(retry: Bool) {
-        pending(retry ? "Retry in 5 min" : "Retry in 15 sec", short: "?", message: "Check failed")
+        pending("Check failed", short: "?", icon: "exclamationmark.triangle.fill", color: .systemOrange,
+                retry: retry ? "Retry in 5 min" : "Retry in 15 sec")
     }
 
-    private func pending(_ detail: String, short: String, message: String) {
+    private func pending(_ message: String, short: String, icon: String, color: NSColor, retry: String? = nil) {
+        showStatus(message, icon: icon, color: color)
+        let detail = [message, retry].compactMap { $0 }.joined(separator: " · ")
         if let code {
-            dot.textColor = .systemOrange
-            status.stringValue = message
-            checkedAt.stringValue = detail
+            checkedAt.stringValue = [lastTime, retry].compactMap { $0 }.joined(separator: " · ")
             if lookupPending { showDetails(nil) }
-            provider.stringValue = "Last result · " + lastTime
-            provider.toolTip = nil
-            display(code + " " + short, detail: message + " · " + detail)
+            display(code + " " + short, detail: detail)
         } else {
-            symbol.stringValue = "🌐"
-            setName(message)
-            provider.stringValue = detail
+            flagLabel.stringValue = "🌐"
+            setName("IP Spec")
+            ip.isHidden = true
+            provider.stringValue = retry ?? ""
+            provider.isHidden = retry == nil
             display(short, detail: detail)
         }
+        resizeSections()
     }
 
     func checked(_ trace: Trace, at time: String, connection: Connection?, age: String) {
         code = trace.code
         lastTime = time
-        symbol.stringValue = flag(trace.code)
-        // Long IPv6 addresses use the full row below the flag.
-        let long = trace.address.text.count > 27
-        symbol.font = .systemFont(ofSize: long ? 20 : 34)
-        symbol.frame.origin.y = long ? 30 : 22
-        ip.font = .monospacedSystemFont(ofSize: long ? 10 : 13, weight: .regular)
-        ip.frame.origin.x = long ? 16 : 64
-        ip.frame.size.width = long ? 270 : 220
-        provider.frame.origin.x = long ? 16 : 64
-        name.frame.origin.x = long ? 46 : 64
+        flagLabel.stringValue = flag(trace.code)
+        ip.isHidden = false
         ip.stringValue = trace.address.text
         ip.toolTip = trace.address.text
-        copyButton.isHidden = false
-        showLookup(lookup.state == .on)
+        copyAction.isHidden = false
         summary.isHidden = false
-        dot.textColor = .systemGreen
-        status.stringValue = "Connected" + (connection?.milliseconds.map { " · \($0) ms" } ?? "")
-        status.toolTip = "Cloudflare request to first response byte"
-        checkedAt.stringValue = "Checked " + time
+        summarySeparator.isHidden = false
+        showStatus("Connected", icon: "checkmark.circle.fill", color: .systemGreen)
+        checkedAt.stringValue = time
         transport.stringValue = trace.transport
-        server.stringValue = "Cloudflare" + (trace.server.map { " " + $0 } ?? "")
-        local.stringValue = "Private IP · " + (connection?.privateIP ?? "Unavailable")
+        let latency = connection?.milliseconds.map { "\($0) ms" }
+        let values = [trace.server, latency].compactMap { $0 }
+        server.stringValue = values.isEmpty ? "Unavailable" : values.joined(separator: " · ")
+        server.toolTip = "Server and time from request to first response byte"
+        local.font = connection?.privateIP == nil ? .systemFont(ofSize: 12) :
+            .monospacedSystemFont(ofSize: 12, weight: .regular)
+        local.stringValue = connection?.privateIP ?? "Unavailable"
         local.toolTip = connection?.privateIP
         updateAge(age)
-        display(trace.code, detail: status.stringValue + " · " + checkedAt.stringValue)
+        showLookup(lookup.state == .on)
+        let detail = ["Connected", latency, "Checked " + time].compactMap { $0 }.joined(separator: " · ")
+        display(trace.code, detail: detail)
+    }
+
+    private func resizeSections() {
+        // Keep both sections aligned when a long IPv6 address needs extra room.
+        var contentWidth = ip.intrinsicContentSize.width
+        if let stack = summary.view as? NSStackView {
+            for case let row as NSStackView in stack.arrangedSubviews where !row.isHidden {
+                let widths = row.arrangedSubviews.map { $0.intrinsicContentSize.width }
+                contentWidth = max(contentWidth, widths.reduce(0, +) + row.spacing)
+            }
+        }
+        let width = max(Self.minimumWidth, ceil(contentWidth + 2 * Self.inset))
+        for constraint in sectionWidths { constraint.constant = width }
+        for view in [header.view, summary.view].compactMap({ $0 }) {
+            view.setFrameSize(view.fittingSize)
+        }
+    }
+
+    private func showStatus(_ text: String, icon: String, color: NSColor) {
+        status.stringValue = text
+        statusIcon.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil)
+        statusIcon.contentTintColor = color
     }
 
     private func setName(_ title: String) {
@@ -208,7 +241,7 @@ final class CountryMenu {
     }
 
     private func display(_ short: String, detail: String) {
-        item.button?.title = symbol.stringValue + " " + short
+        item.button?.title = flagLabel.stringValue + " " + short
         let text = name.stringValue + " · " + detail
         item.button?.toolTip = text
         item.button?.setAccessibilityLabel("IP Spec, " + text)
