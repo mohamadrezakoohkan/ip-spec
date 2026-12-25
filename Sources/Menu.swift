@@ -8,6 +8,7 @@ final class CountryMenu {
     let alerts = NSMenuItem()
     let login = NSMenuItem()
     let lookup = NSMenuItem()
+    let update = NSMenuItem()
 
     private let copyAction = NSMenuItem(title: "Copy Public IP", action: #selector(copyIP), keyEquivalent: "c")
     private let header = NSMenuItem()
@@ -77,6 +78,9 @@ final class CountryMenu {
         login.action = #selector(Delegate.toggleLogin)
         menu.addItem(login)
         menu.addItem(.separator())
+        update.target = target
+        menu.addItem(update)
+        showUpdate(target.updates)
         menu.addItem(withTitle: "Quit IP Spec", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         showLookup(false)
         item.menu = menu
@@ -245,6 +249,27 @@ final class CountryMenu {
         let text = name.stringValue + " · " + detail
         item.button?.toolTip = text
         item.button?.setAccessibilityLabel("IP Spec, " + text)
+    }
+
+    func showUpdate(_ check: UpdateCheck) {
+        update.action = check.isChecking ? nil : #selector(Delegate.checkForUpdates)
+        update.toolTip = "Check GitHub for a newer version of IP Spec"
+        if check.isChecking {
+            update.title = "Checking for Updates…"
+            return
+        }
+        switch check.result {
+        case .available(let release):
+            update.title = "Update to \(release.version)…"
+            update.toolTip = "View the update on GitHub"
+        case .current:
+            update.title = "Up to Date · \(check.installed)"
+            update.toolTip = "Check GitHub again"
+        case .failed:
+            update.title = "Retry Update Check…"
+        case nil:
+            update.title = "Check for Updates…"
+        }
     }
 
     func showLogin(_ status: SMAppService.Status) {

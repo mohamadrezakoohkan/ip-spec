@@ -15,6 +15,13 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNot
         get { defaults.bool(forKey: "ipQueryEnabled") }
         set { defaults.set(newValue, forKey: "ipQueryEnabled") }
     }
+    private(set) var updates = UpdateCheck(
+        installed: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    )
+    private var automaticUpdates: Bool {
+        get { defaults.bool(forKey: "checkGitHubForUpdates") }
+        set { defaults.set(newValue, forKey: "checkGitHubForUpdates") }
+    }
     private var request: Task<Void, Never>?
     private var timer: Timer?
     private var retry = false
@@ -49,12 +56,68 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNot
         }
         monitor.start(queue: .main)
         refresh()
+        checkRelease(manual: false)
     }
 
     func menuWillOpen(_ menu: NSMenu) {
+        checkRelease(manual: false)
         ui.updateAge(addresses.elapsed(at: Date()))
         updateLogin()
         updateAlerts()
+    }
+
+    @objc func checkForUpdates() {
+        if case .available(let release) = updates.result {
+            presentUpdate(.available(release))
+        } else {
+            checkRelease(manual: true)
+        }
+    }
+
+    private func checkRelease(manual: Bool) {
+        guard updates.begin(manual: manual, automaticEnabled: automaticUpdates, now: Date()) else { return }
+        ui.showUpdate(updates)
+        Task {
+            let release = await Release.latest()
+            guard !Task.isCancelled else {
+                updates.cancel()
+                ui.showUpdate(updates)
+                return
+            }
+            let result = updates.finish(release, now: Date())
+            ui.showUpdate(updates)
+            if manual { presentUpdate(result) }
+        }
+    }
+
+    private func presentUpdate(_ result: UpdateCheck.Result) {
+        let alert = NSAlert()
+        switch result {
+        case .available(let release):
+            alert.messageText = "IP Spec \(release.version) is available"
+            alert.informativeText = "You’re running \(updates.installed). Open GitHub to download the update and see installation instructions."
+            alert.addButton(withTitle: "View Release")
+            alert.addButton(withTitle: "Later")
+            alert.addButton(withTitle: "Check Again")
+        case .current:
+            alert.messageText = "IP Spec is up to date"
+            alert.informativeText = "You’re running \(updates.installed). GitHub has no newer stable release."
+            alert.addButton(withTitle: "OK")
+        case .failed:
+            alert.messageText = "Couldn’t check for updates"
+            alert.informativeText = "The latest GitHub release couldn’t be verified. Try again later."
+            alert.addButton(withTitle: "OK")
+        }
+        let automatic = NSButton(checkboxWithTitle: "Check GitHub automatically for updates", target: nil, action: nil)
+        automatic.state = automaticUpdates ? .on : .off
+        automatic.sizeToFit()
+        alert.accessoryView = automatic
+        let response = alert.runModal()
+        automaticUpdates = automatic.state == .on
+        if case .available(let release) = result {
+            if response == .alertFirstButtonReturn { NSWorkspace.shared.open(release.page) }
+            if response == .alertThirdButtonReturn { checkRelease(manual: true) }
+        }
     }
 
     @objc func toggleDetails() {
