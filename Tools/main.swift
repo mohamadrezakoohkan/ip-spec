@@ -53,6 +53,7 @@ ui.checking("Waiting for network")
 precondition(ui.item.button?.title == "🌐 …")
 ui.unavailable(retry: false)
 precondition(ui.item.button?.title == "🌐 ?")
+precondition(ui.menu.item(withTitle: "Copy Public IP")?.isHidden == true)
 ui.showAlerts(enabled: true, denied: true)
 precondition(ui.alerts.state == .off && ui.alerts.title.contains("Settings"))
 ui.showLogin(.enabled)
@@ -64,7 +65,7 @@ precondition(ui.alerts.state == .on && ui.login.state == .on)
 precondition(ui.menu.item(withTitle: "Refresh Now")?.keyEquivalent == "r")
 precondition(ui.menu.item(withTitle: "Quit IP Spec")?.keyEquivalent == "q")
 precondition(ui.menu.item(withTitle: "Copy Public IP")?.keyEquivalent == "c")
-precondition(ui.menu.item(withTitle: "Copy Public IP")?.allowsKeyEquivalentWhenHidden == true)
+precondition(ui.menu.item(withTitle: "Copy Public IP")?.isHidden == false)
 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
 capture(ui.item.button!, as: "bar")
 ui.checked(portugal, at: "9:42 AM", connection: nil, age: "Just now")
@@ -99,7 +100,8 @@ func tryCapture(_ name: String) -> Bool {
     return capturedMenu
 }
 
-captureMenu("default")
+let defaultSize = ui.menu.size
+captureMenu("default-dark")
 ui.showLookup(true)
 ui.showDetails(details)
 captureMenu("menu")
@@ -107,8 +109,27 @@ app.appearance = NSAppearance(named: .aqua)
 captureMenu("light")
 ui.unavailable(retry: true)
 precondition(ui.item.button?.title == "🇪🇸 ES ?")
+precondition(ui.menu.item(withTitle: "Copy Public IP")?.isHidden == false)
 captureMenu("retry")
 ui.checked(portugal, at: "9:42 AM", connection: nil, age: "Just now")
 precondition(ui.item.button?.title == "🇵🇹 PT")
 ui.showDetails(nil)
 captureMenu("recovered")
+
+// Exercise the widest values and a long provider name without using the network.
+let longConnection = Connection(start: nil, response: nil, localAddress: "fd12:3456:789a:bcde:ffff:ffff:ffff:1234")
+let longDetails = IPDetails(Data(#"""
+{"ip":"2001:db8:abcd:aaaa:ffff:ffff:ffff:1234",
+ "location":{"city":"Vila Real de Santo António","country_code":"PT"},
+ "isp":{"isp":"Example International Telecommunications and Internet Services","asn":"AS64500"},
+ "risk":{"is_proxy":true,"is_vpn":true,"risk_score":100}}
+"""#.utf8), trace: portugal)!
+ui.checked(portugal, at: "9:42 AM", connection: longConnection, age: "None this session")
+ui.showDetails(longDetails)
+precondition(ui.menu.size.width > defaultSize.width)
+captureMenu("long")
+ui.showLookup(false)
+precondition(ui.lookup.state == .off)
+ui.checked(spain, at: "9:43 AM", connection: connection, age: "Just now")
+precondition(ui.menu.size == defaultSize)
+captureMenu("default")
