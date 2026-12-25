@@ -21,14 +21,14 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Build, sign and test
         run: BUILD_ONLY=1 bash install.sh "$RUNNER_TEMP"
       - name: Capture the menu with sample data
         run: bash Tools/capture.sh "$RUNNER_TEMP/captures"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: menu-captures
           path: ${{ runner.temp }}/captures

@@ -15,6 +15,11 @@ func capture(_ view: NSView, as name: String) {
     let context = NSGraphicsContext(bitmapImageRep: bitmap)!
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = context
+    // The menu bar normally supplies the backdrop for its transparent buttons.
+    if view is NSStatusBarButton {
+        NSColor(white: 0.94, alpha: 1).setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
+    }
     view.displayIgnoringOpacity(bounds, in: context)
     NSGraphicsContext.restoreGraphicsState()
     let data = bitmap.representation(using: .png, properties: [:])!
@@ -28,6 +33,7 @@ app.appearance = NSAppearance(named: .darkAqua)
 app.finishLaunching()
 let delegate = Delegate()
 let ui = delegate.ui
+ui.item.button?.appearance = NSAppearance(named: .aqua)
 ui.checking("Waiting for network")
 precondition(ui.item.button?.title == "🌐 …")
 ui.unavailable(retry: false)
@@ -44,6 +50,9 @@ precondition(ui.menu.item(withTitle: "Refresh Now")?.keyEquivalent == "r")
 precondition(ui.menu.item(withTitle: "Quit IP Spec")?.keyEquivalent == "q")
 RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
 capture(ui.item.button!, as: "bar")
+ui.checked("PT", at: "9:42 AM")
+capture(ui.item.button!, as: "bar-pt")
+ui.checked("ES", at: "9:41 AM")
 
 // The popup runs a nested tracking loop. Only capture our menu, never the desktop.
 let timer = Timer(timeInterval: 0.6, repeats: false) { _ in
