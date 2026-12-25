@@ -1,12 +1,12 @@
 # IP Spec
 
-See your public IP country as a flag and two-letter code in the macOS menu bar.
+A lightweight network and VPN monitor for the macOS menu bar. Click the flag to see the public IP and approximate network country Cloudflare observed. Click the copy icon or press **⌘C** with the menu open to copy the address.
 
-**Get notified when your public IP country changes.** An alert shows the previous and new countries so you can spot a possible network change. Allow notifications on first launch. The first successful check sets the baseline. Failed checks and repeated results stay silent.
+| Default menu | With IPQuery Details |
+| --- | --- |
+| <img src="Media/default.png" width="328" alt="Spain, public and private IPs, Cloudflare connection and last IP change"> | <img src="Media/menu.png" width="328" alt="Spain with estimated Madrid network city, provider, ASN, VPN and risk indicators"> |
 
-[![Watch the 17-second IP Spec demo for macOS](Media/poster.jpg)](Media/IP-Spec.mp4?raw=true)
-
-[Watch the 17-second demo](Media/IP-Spec.mp4?raw=true)
+Both menus use sample data. IP-based country and city estimates describe the network exit and can be inaccurate.
 
 ## Install
 
@@ -16,14 +16,17 @@ On macOS 13 or later with Swift 6, run `bash install.sh` from the repository roo
 
 ## Using the menu
 
-Click the flag to see the country and last successful check. Choose **Refresh Now** (⌘R) to check again. Toggle **Notify on Country Change** to mute or resume alerts. If macOS has blocked alerts, choose **Allow Notifications in Settings…** and enable IP Spec.
-
-| Menu bar | Open menu |
-| --- | --- |
-| <img src="Media/bar.png" width="104" alt="Spain flag and ES in the menu bar"> | <img src="Media/menu.png" width="360" alt="Spain, last check, refresh and notification and login controls"> |
-
-IP Spec checks at launch, after wake, when macOS reports a network path change, and every five minutes. Other changes appear on the next successful check.
+- **Connected** means the last Cloudflare check succeeded. Latency measures the time from sending the HTTPS request to receiving the first response byte. The menu shows the public IP version, TLS and HTTP versions, Cloudflare server code and a private IP when available. It prefers the request’s private address and falls back to the primary interface’s private IPv4 address.
+- **Last IP change** shows when IP Spec first observed a different address during this session. Switching between IPv4 and IPv6 counts. The first successful check sets the baseline.
+- **Refresh Now** (⌘R) runs a check immediately. IP Spec also checks at launch, after wake, when macOS reports a network path change and every five minutes. A failed check marks the last result with a question mark and retries after 15 seconds, then every five minutes.
+- **IPQuery Details…** adds an estimated city, ISP, ASN, VPN and proxy indicators, and a risk score when available. This is off by default. A flag can be wrong and a missing flag does not rule out a VPN. The 0–100 risk score reflects IPQuery’s assessment of the address. It does not measure the probability of a threat.
+- **Notify on Country Change** shows the previous and new countries. First, repeated, failed and canceled checks stay silent. A change of address alone stays silent too. If macOS has blocked alerts, choose **Allow Notifications in Settings…** and enable IP Spec.
+- **Quit IP Spec** (⌘Q) clears the current result and change time.
 
 ## Privacy
 
-IP Spec reads the country code (`loc`) from [Cloudflare Trace](https://www.cloudflare.com/cdn-cgi/trace) over HTTPS. Cloudflare sees your public IP. IP Spec keeps the last successful country in memory while running and saves no IP history. macOS may keep alerts in Notification Center. IP geolocation is approximate.
+IP Spec reads only `loc`, `ip`, `colo`, `tls` and `http` from [Cloudflare Trace](https://www.cloudflare.com/cdn-cgi/trace) over HTTPS. Cloudflare sees the public IP. IP Spec keeps the current result and last observed IP change time in memory only. It never logs responses or saves address or location history. Copying an address puts it on the system clipboard. macOS may keep alerts in Notification Center.
+
+If you enable [IPQuery](https://ipquery.io/developers/api), IP Spec also asks that service about the caller after each successful check. IPQuery sees the public IP of that connection. IP Spec uses the [estimates](https://ipquery.io/developers/fields) only if the addresses match, and shows a city only if the country codes agree. An unavailable lookup leaves the Cloudflare result and alerts intact.
+
+[Watch the earlier country-only demo (v1.1)](Media/IP-Spec.mp4?raw=true)

@@ -19,7 +19,7 @@ xcrun swiftc -swift-version 6 -O -module-cache-path "$stage/modules" \
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
 xcrun swiftc -swift-version 6 -module-cache-path "$stage/modules" \
-    Sources/Country.swift Tests/main.swift -o "$stage/tests"
+    Sources/{Country,Connection,IPDetails}.swift Tests/main.swift -o "$stage/tests"
 "$stage/tests"
 mv "$app" "$target"
 if [[ "${BUILD_ONLY:-0}" != 1 ]]; then open "$target"; fi

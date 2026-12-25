@@ -10,6 +10,11 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNot
     private let monitor = NWPathMonitor()
     private var receivedInitialPath = false
     private var tracker = CountryTracker()
+    private var addresses = AddressTracker()
+    private var detailsEnabled: Bool {
+        get { defaults.bool(forKey: "ipQueryEnabled") }
+        set { defaults.set(newValue, forKey: "ipQueryEnabled") }
+    }
     private var request: Task<Void, Never>?
     private var timer: Timer?
     private var retry = false
@@ -21,6 +26,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNot
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         ui.menu.delegate = self
+        ui.showLookup(detailsEnabled)
         UNUserNotificationCenter.current().delegate = self
         updateAlerts(requestPermission: alertsEnabled)
         if !defaults.bool(forKey: "configured") {
@@ -46,8 +52,25 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNot
     }
 
     func menuWillOpen(_ menu: NSMenu) {
+        ui.updateAge(addresses.elapsed(at: Date()))
         updateLogin()
         updateAlerts()
+    }
+
+    @objc func toggleDetails() {
+        if !detailsEnabled {
+            let alert = NSAlert()
+            alert.messageText = "Enable IP & VPN details?"
+            alert.informativeText = """
+            IPQuery will see your public IP after each successful check. It estimates the network city, provider, VPN or proxy use and risk. These estimates can be wrong.
+            """
+            alert.addButton(withTitle: "Enable")
+            alert.addButton(withTitle: "Cancel")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        detailsEnabled.toggle()
+        ui.showLookup(detailsEnabled)
+        refresh()
     }
 
     private func updateLogin() {
@@ -127,7 +150,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNot
 
     @objc func refresh() {
         request?.cancel()
-        ui.checking("Via Cloudflare")
+        ui.checking("Checking connection…")
         schedule(300)
         request = Task {
             let config = URLSessionConfiguration.ephemeral
@@ -135,21 +158,34 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNot
             config.timeoutIntervalForResource = 12
             let session = URLSession(configuration: config)
             defer { session.finishTasksAndInvalidate() }
-            var result: String?
+            let metrics = CheckMetrics()
+            var result: Trace?
             let url = URL(string: "https://www.cloudflare.com/cdn-cgi/trace")!
-            if let (data, response) = try? await session.data(from: url),
+            if let (data, response) = try? await session.data(from: url, delegate: metrics),
                (response as? HTTPURLResponse)?.statusCode == 200 {
-                result = country(data)
+                result = Trace(data)
             }
             guard !Task.isCancelled else { return }
             defaults.set(result != nil, forKey: "checkSucceeded")
-            if let change = tracker.record(result, alertsEnabled: alertsEnabled) {
+            if let change = tracker.record(result?.code, alertsEnabled: alertsEnabled) {
                 notify(change)
             }
-            if let code = result {
+            if let trace = result {
                 retry = false
-                let time = Date().formatted(date: .omitted, time: .shortened)
-                ui.checked(code, at: time)
+                let now = Date()
+                addresses.record(trace.address, at: now)
+                ui.checked(trace, at: now.formatted(date: .omitted, time: .shortened),
+                           connection: metrics.connection, age: addresses.elapsed(at: now))
+                guard detailsEnabled else { return }
+                // Ask about the caller only. Never put an address in a URL.
+                let endpoint = URL(string: "https://api.ipquery.io/?format=json")!
+                var details: IPDetails?
+                if let (body, response) = try? await session.data(from: endpoint, delegate: CheckMetrics()),
+                   (response as? HTTPURLResponse)?.statusCode == 200 {
+                    details = IPDetails(body, trace: trace)
+                }
+                guard !Task.isCancelled, detailsEnabled else { return }
+                ui.showDetails(details)
             } else {
                 ui.unavailable(retry: retry)
                 if !retry { schedule(15) }
