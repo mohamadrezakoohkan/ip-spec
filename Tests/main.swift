@@ -89,3 +89,47 @@ precondition(details(#"{"ip":"192.0.2.1","risk":{"risk_score":101}}"#)?.indicato
 precondition(details(#"{"ip":"192.0.2.1","risk":{"is_proxy":true}}"#)?.indicators == "Possible proxy")
 precondition(details(#"{"ip":"192.0.2.1","isp":{"isp":"bad\nname","asn":"ASbad"}}"#)?.provider == "")
 print("IP change and lookup tests passed")
+
+func release(_ tag: String) -> Release? {
+    Release(Data(#"{"tag_name":"\#(tag)","draft":false,"prerelease":false,"html_url":"https://example.org"}"#.utf8))
+}
+let latest = release("v1.2.0")!
+precondition(latest.version == "1.2.0")
+precondition(latest.page.absoluteString == "https://github.com/mohamadrezakoohkan/ip-spec/releases/tag/v1.2.0")
+precondition(latest.isNewer(than: "1.1") == true)
+precondition(latest.isNewer(than: "1.2") == false)
+precondition(latest.isNewer(than: "1.2.1") == false)
+precondition(latest.isNewer(than: "unknown") == nil)
+precondition(release("1.10.0")?.isNewer(than: "1.9.9") == true)
+precondition(release("v2.0")?.isNewer(than: "1.99.99") == true)
+for tag in ["", "v", "v1..2", "1.02", "1.2.", "1.2.3.4", "v1.3.0-beta", "-2", "2/../other", "v2?test"] {
+    precondition(release(tag) == nil)
+}
+for invalid in ["", "{}", #"{"tag_name":"v9","prerelease":false,"draft":true}"#,
+                #"{"tag_name":"v9","prerelease":true,"draft":false}"#] {
+    precondition(Release(Data(invalid.utf8)) == nil)
+}
+
+var updates = UpdateCheck(installed: "1.2.0")
+precondition(!updates.begin(manual: false, automaticEnabled: false, now: start))
+precondition(updates.begin(manual: true, automaticEnabled: false, now: start))
+precondition(!updates.begin(manual: true, automaticEnabled: true, now: start))
+precondition(updates.finish(nil, now: start) == .failed)
+precondition(updates.result == .failed && !updates.isChecking)
+precondition(!updates.begin(manual: false, automaticEnabled: true, now: start))
+precondition(updates.begin(manual: true, automaticEnabled: false, now: start))
+precondition(updates.finish(latest, now: start) == .current)
+precondition(!updates.begin(manual: false, automaticEnabled: true, now: start.addingTimeInterval(86399)))
+let tomorrow = start.addingTimeInterval(86400)
+precondition(updates.begin(manual: false, automaticEnabled: true, now: tomorrow))
+let nextRelease = release("v1.3.0")!
+precondition(updates.finish(nextRelease, now: tomorrow) == .available(nextRelease))
+precondition(updates.begin(manual: true, automaticEnabled: false, now: tomorrow))
+updates.cancel()
+precondition(!updates.isChecking && updates.result == .available(nextRelease))
+precondition(updates.begin(manual: true, automaticEnabled: false, now: tomorrow))
+precondition(updates.finish(nil, now: tomorrow) == .failed)
+precondition(updates.result == .available(nextRelease))
+precondition(updates.begin(manual: false, automaticEnabled: true, now: tomorrow.addingTimeInterval(3600)))
+precondition(updates.finish(release("v1.1"), now: tomorrow) == .current)
+print("Release and update checks passed")

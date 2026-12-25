@@ -10,9 +10,22 @@ Both menus use sample data. The menu follows the macOS appearance setting. IP-ba
 
 ## Install
 
-On macOS 13 or later with Swift 6, run `bash install.sh` from the repository root. It builds, signs, tests and opens `~/Applications/IP Spec.app`. For an upgrade, quit and move the previous app out of Applications first.
+IP Spec requires macOS 13 or later. To upgrade, quit IP Spec and move the previous app out of Applications first. Your preferences carry over.
+
+- **Build from source** with Swift 6 by running `bash install.sh` from the repository root. It builds, signs, tests and opens `~/Applications/IP Spec.app`.
+- **Download** the universal macOS ZIP from [GitHub Releases](https://github.com/mohamadrezakoohkan/ip-spec/releases/latest). Extract it and move IP Spec to Applications. The app is ad-hoc signed and has no Apple notarization. If [Gatekeeper](https://support.apple.com/en-us/102445) blocks it, use the source build above.
 
 **Launch at Login** is enabled on first install. If macOS requests approval, open **System Settings → General → Login Items**.
+
+## Checking for updates
+
+Choose **Check for Updates…** to compare the installed version with the [latest stable GitHub release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release).
+
+- **Up to Date** shows the installed version. Select it to check again.
+- **Update to [version]…** offers **View Release** to open the matching GitHub page. Download and install the new version manually.
+- **Retry Update Check…** lets you try again if the first check fails. A failed check keeps any previous result.
+
+To opt in to automatic checks, select **Check GitHub automatically for updates** in the result dialog. To turn them off, clear the same checkbox. IP Spec checks at launch and when you open the menu at least 24 hours after a successful check, or one hour after a failed check. Automatic checks update the menu silently.
 
 ## Using the menu
 
@@ -28,5 +41,7 @@ On macOS 13 or later with Swift 6, run `bash install.sh` from the repository roo
 IP Spec reads only `loc`, `ip`, `colo`, `tls` and `http` from [Cloudflare Trace](https://www.cloudflare.com/cdn-cgi/trace) over HTTPS. Cloudflare sees the public IP. IP Spec keeps the current result and last observed IP change time in memory only. It never logs responses or saves address or location history. Copying an address puts it on the system clipboard. macOS may keep alerts in Notification Center.
 
 If you enable [IPQuery](https://ipquery.io/developers/api), IP Spec also asks that service about the caller after each successful check. IPQuery sees the public IP of that connection. IP Spec uses the [estimates](https://ipquery.io/developers/fields) only if the addresses match, and shows a city only if the country codes agree. An unavailable lookup leaves the Cloudflare result and alerts intact.
+
+Update checks contact GitHub over HTTPS only on request or with automatic checks enabled. GitHub sees the IP of that connection. IP Spec sends no network results or device identifiers and saves only the automatic-check preference for this feature.
 
 [Watch the earlier country-only demo (v1.1)](Media/IP-Spec.mp4?raw=true)

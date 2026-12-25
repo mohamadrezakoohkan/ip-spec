@@ -119,10 +119,33 @@ func verifyLayout() {
     }
 }
 
+let sampleTime = Date(timeIntervalSince1970: 0)
+var updates = UpdateCheck(installed: "1.2.0")
+let current = Release(Data(#"{"tag_name":"v1.2.0","draft":false,"prerelease":false}"#.utf8))!
+let newer = Release(Data(#"{"tag_name":"v1.3.0","draft":false,"prerelease":false}"#.utf8))!
+precondition(ui.update.title == "Check for Updates…" && ui.update.isEnabled)
 captureMenu("default-dark")
+precondition(updates.begin(manual: true, automaticEnabled: false, now: sampleTime))
+ui.showUpdate(updates)
+ui.menu.update()
+precondition(!ui.update.isEnabled && ui.update.title == "Checking for Updates…")
+precondition(updates.finish(nil, now: sampleTime) == .failed)
+ui.showUpdate(updates)
+ui.menu.update()
+precondition(ui.update.isEnabled && ui.update.title == "Retry Update Check…")
+precondition(updates.begin(manual: true, automaticEnabled: false, now: sampleTime))
+precondition(updates.finish(current, now: sampleTime) == .current)
+ui.showUpdate(updates)
+precondition(ui.update.title == "Up to Date · 1.2.0" && ui.update.isEnabled)
 ui.showLookup(true)
 ui.showDetails(details)
 captureMenu("menu")
+precondition(updates.begin(manual: true, automaticEnabled: false, now: sampleTime))
+precondition(updates.finish(newer, now: sampleTime) == .available(newer))
+ui.showUpdate(updates)
+precondition(ui.update.title == "Update to 1.3.0…" && ui.update.isEnabled)
+captureMenu("update")
+ui.showUpdate(UpdateCheck(installed: "1.2.0"))
 app.appearance = NSAppearance(named: .aqua)
 captureMenu("light")
 ui.unavailable(retry: true)
