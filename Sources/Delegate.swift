@@ -68,6 +68,10 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNot
         updateLogin()
     }
 
+    private nonisolated static func authorization() async -> UNAuthorizationStatus {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
     private func updateAlerts(requestPermission: Bool = false) {
         ui.showAlerts(enabled: alertsEnabled, denied: denied)
         Task {
@@ -76,9 +80,9 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNot
                 do { _ = try await center.requestAuthorization(options: [.alert]) }
                 catch { NSAlert(error: error).runModal() }
             }
-            let settings = await center.notificationSettings()
-            denied = settings.authorizationStatus == .denied
-            ui.showAlerts(enabled: alertsEnabled && settings.authorizationStatus != .notDetermined,
+            let status = await Self.authorization()
+            denied = status == .denied
+            ui.showAlerts(enabled: alertsEnabled && status != .notDetermined,
                           denied: denied)
         }
     }
@@ -101,10 +105,10 @@ final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNot
         UNUserNotificationCenter.current().add(notification) { _ in }
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                             willPresent notification: UNNotification,
-                                             withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .list])
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .list]
     }
 
     private func schedule(_ delay: TimeInterval) {
