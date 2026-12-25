@@ -11,6 +11,11 @@ var tracker = CountryTracker()
 precondition(tracker.record(nil, alertsEnabled: true) == nil)
 precondition(tracker.record("ES", alertsEnabled: true) == nil)
 precondition(tracker.record("ES", alertsEnabled: true) == nil)
+for malformed in ["loc=AA", "loc=PT\nloc=ES"] {
+    let code = country(Data(malformed.utf8))
+    precondition(code == nil)
+    precondition(tracker.record(code, alertsEnabled: true) == nil)
+}
 precondition(tracker.record(nil, alertsEnabled: true) == nil)
 let change = tracker.record("PT", alertsEnabled: true)
 precondition(change == CountryChange(from: "ES", to: "PT"))

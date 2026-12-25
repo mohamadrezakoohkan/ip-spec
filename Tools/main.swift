@@ -59,14 +59,16 @@ capture(ui.item.button!, as: "bar-pt")
 ui.checked("ES", at: "9:41 AM")
 
 // The popup runs a nested tracking loop. Only capture our menu, never the desktop.
+var capturedMenu = false
 let timer = Timer(timeInterval: 0.6, repeats: false) { _ in
     MainActor.assumeIsolated {
         if let content = ui.menu.items.first?.view?.window?.contentView {
             capture(content, as: "menu")
+            capturedMenu = true
         }
         ui.menu.cancelTracking()
     }
 }
 RunLoop.main.add(timer, forMode: .common)
 ui.menu.popUp(positioning: nil, at: NSPoint(x: 120, y: 540), in: nil)
-precondition(FileManager.default.fileExists(atPath: output.appendingPathComponent("menu.png").path))
+precondition(capturedMenu, "The menu window was unavailable during capture")

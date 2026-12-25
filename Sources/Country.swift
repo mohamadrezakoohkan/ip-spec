@@ -2,10 +2,11 @@ import Foundation
 
 func country(_ data: Data) -> String? {
     let lines = String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline)
-    guard let line = lines.first(where: { $0.hasPrefix("loc=") }) else { return nil }
+    let locations = lines.filter { $0.hasPrefix("loc=") }
+    guard locations.count == 1, let line = locations.first else { return nil }
     let code = String(line.dropFirst(4))
-    guard code.utf8.count == 2, code.utf8.allSatisfy({ (65...90).contains($0) }),
-          code != "XX", code != "ZZ" else { return nil }
+    guard code.utf8.count == 2,
+          Locale.Region.isoRegions.contains(where: { $0.identifier == code }) else { return nil }
     return code
 }
 
