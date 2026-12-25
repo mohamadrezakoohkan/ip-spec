@@ -12,9 +12,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -23,10 +27,8 @@ jobs:
       - name: Build, sign and test
         run: BUILD_ONLY=1 bash install.sh "$RUNNER_TEMP"
       - name: Capture the menu with sample data
-        if: hashFiles('Tools/capture.sh') != ''
         run: bash Tools/capture.sh "$RUNNER_TEMP/captures"
       - uses: actions/upload-artifact@v4
-        if: hashFiles('Tools/capture.sh') != ''
         with:
           name: menu-captures
           path: ${{ runner.temp }}/captures
