@@ -1,3 +1,5 @@
+<img src="Media/IPSpec.png" width="96" alt="IP Spec app icon">
+
 # IP Spec
 
 A lightweight network and VPN monitor for the macOS menu bar. Click the flag to see the public IP and approximate network country Cloudflare observed. Choose **Copy Public IP** or press **⌘C** with the menu open to copy the address.
