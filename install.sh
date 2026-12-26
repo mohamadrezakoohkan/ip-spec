@@ -12,6 +12,8 @@ stage=$(mktemp -d "$destination/.ip-spec.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
 app="$stage/IP Spec.app"
 mkdir -p "$app/Contents/MacOS"
+mkdir -p "$app/Contents/Resources"
+cp Resources/IPSpec.icns "$app/Contents/Resources/"
 cp Info.plist "$app/Contents/"
 bin="$app/Contents/MacOS/IPSpec"
 xcrun swiftc -swift-version 6 -O -module-cache-path "$stage/modules" \
